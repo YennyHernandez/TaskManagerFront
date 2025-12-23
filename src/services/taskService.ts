@@ -31,8 +31,10 @@ export interface TaskFilterDto {
 export interface PagedResult<T> {
   Items: T[];
   TotalCount: number;
+  TotalItems: number;
   Page: number;
   PageSize: number;
+  TotalPages: number;
 }
 
 const API_URL = "https://localhost:7147/api/Tasks";

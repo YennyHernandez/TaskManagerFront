@@ -57,13 +57,18 @@ export function Dashboard() {
 
   // Pagination and filters
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [currentFilters, setCurrentFilters] = useState<{
     stateId?: number;
     fromDate?: string;
     toDate?: string;
   }>({});
+
+  // Sorting
+  const [sortField, setSortField] = useState<string>('Id');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
@@ -83,7 +88,7 @@ export function Dashboard() {
     }
   };
 
-  const loadTasks = async (filters?: typeof currentFilters, page: number = 1) => {
+  const loadTasks = async (filters?: typeof currentFilters, page: number = 1, pageSizeParam?: number) => {
     if (!token) return;
     setLoadingTasks(true);
     try {
@@ -92,11 +97,27 @@ export function Dashboard() {
         FromDate: filters?.fromDate || undefined,
         ToDate: filters?.toDate || undefined,
         Page: page,
-        PageSize: pageSize
+        PageSize: pageSizeParam ?? pageSize
       };
       const data = await fetchTasks(token, filterDto);
-      setTasks(data.Items || []);
-      setTotalCount(data.TotalCount || 0);
+      
+      // Apply frontend sorting
+      let sortedItems = [...data.Items];
+      if (sortField === 'Id') {
+        sortedItems.sort((a, b) => {
+          const aValue = a.Id;
+          const bValue = b.Id;
+          if (sortDirection === 'asc') {
+            return aValue - bValue;
+          } else {
+            return bValue - aValue;
+          }
+        });
+      }
+      
+      setTasks(sortedItems);
+      setTotalCount(data.TotalItems || data.TotalCount || 0);
+      setTotalPages(data.TotalPages || 1);
       setCurrentPage(page);
     } catch (err) {
       setTaskError((err as Error).message);
@@ -191,6 +212,32 @@ export function Dashboard() {
 
   const handlePageChange = async (page: number) => {
     await loadTasks(currentFilters, page);
+  };
+
+  const handlePageSizeChange = async (newPageSize: number) => {
+    setCurrentPage(1); // Reset to first page when changing page size
+    await loadTasks(currentFilters, 1, newPageSize);
+    setPageSize(newPageSize); // Update state after successful API call
+  };
+
+  const handleSort = (field: string) => {
+    const newDirection = sortField === field && sortDirection === 'asc' ? 'desc' : 'asc';
+    setSortField(field);
+    setSortDirection(newDirection);
+    
+    // Apply sorting to current tasks without making a new API call
+    setTasks(prevTasks => {
+      const sorted = [...prevTasks].sort((a, b) => {
+        const aValue = a.Id;
+        const bValue = b.Id;
+        if (newDirection === 'asc') {
+          return aValue - bValue;
+        } else {
+          return bValue - aValue;
+        }
+      });
+      return sorted;
+    });
   };
 
   const handleCreateTask = async (data: { title: string; description: string; stateId: number }) => {
@@ -411,36 +458,17 @@ export function Dashboard() {
                     setEditingTaskTitle("");
                     setEditingTaskDescription("");
                   }}
+                  currentPage={currentPage}
+                  totalCount={totalCount}
+                  totalPages={totalPages}
+                  pageSize={pageSize}
+                  onPageChange={handlePageChange}
+                  onPageSizeChange={handlePageSizeChange}
+                  sortField={sortField}
+                  sortDirection={sortDirection}
+                  onSort={handleSort}
                 />
               </div>
-
-              {/* Pagination */}
-              {totalCount > pageSize && (
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-gray-700">
-                    Mostrando {((currentPage - 1) * pageSize) + 1} a {Math.min(currentPage * pageSize, totalCount)} de {totalCount} resultados
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handlePageChange(currentPage - 1)}
-                      disabled={currentPage === 1}
-                      className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      Anterior
-                    </button>
-                    <span className="px-3 py-1 text-sm text-gray-700">
-                      Página {currentPage} de {Math.ceil(totalCount / pageSize)}
-                    </span>
-                    <button
-                      onClick={() => handlePageChange(currentPage + 1)}
-                      disabled={currentPage === Math.ceil(totalCount / pageSize)}
-                      className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      Siguiente
-                    </button>
-                  </div>
-                </div>
-              )}
 
               {/* Create Task Form */}
               <div className="border-t pt-6 mt-6">
