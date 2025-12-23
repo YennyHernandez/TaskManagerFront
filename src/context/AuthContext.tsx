@@ -4,7 +4,6 @@ import jwtDecode from "jwt-decode";
 
 interface DecodedToken {
   "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": string;
-  // Add other claims if needed
 }
 
 interface AuthContextType {

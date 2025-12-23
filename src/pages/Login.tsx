@@ -22,7 +22,7 @@ export function Login() {
       const data = await loginService(user, password);
       login(data.token, user);
       console.log("Token recibido del login:", data.token);
-      navigate("/"); // ir al dashboard
+      navigate("/"); 
     } catch (err) {
       setError((err as Error).message);
     }

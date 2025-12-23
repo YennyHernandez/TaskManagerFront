@@ -1,4 +1,3 @@
-// src/services/loginService.ts
 
 interface LoginResponse {
   token: string;
@@ -16,5 +15,5 @@ export async function loginService(user: string, password: string): Promise<Logi
     throw new Error(err.errorMessage || "Usuario o contraseña incorrectos");
   }
 
-  return res.json(); // { token }
+  return res.json(); 
 }
