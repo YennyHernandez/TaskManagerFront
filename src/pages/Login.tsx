@@ -2,17 +2,19 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { loginService } from "../services/loginService.js";
+import { loginService } from "../services/loginService.ts";
 
 export function Login() {
   const [user, setUser] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const { login } = useAuth();
+  const auth = useAuth();
+  if (!auth) return <div>Loading...</div>;
+  const { login } = auth;
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -22,7 +24,7 @@ export function Login() {
       console.log("Token recibido del login:", data.token);
       navigate("/"); // ir al dashboard
     } catch (err) {
-      setError(err.message);
+      setError((err as Error).message);
     }
   };
 

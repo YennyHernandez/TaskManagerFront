@@ -18,6 +18,7 @@ export function Dashboard() {
   const [editingName, setEditingName] = useState("");
 
   const loadStates = async () => {
+    if (!token) return;
     setLoading(true);
     try {
       const data = await fetchStates(token);
@@ -36,7 +37,7 @@ export function Dashboard() {
   const handleDelete = async (id: number) => {
     if (!window.confirm("¿Eliminar este estado?")) return;
     try {
-      await deleteState(token, id);
+      await deleteState(token!, id);
       loadStates();
     } catch (err) {
       alert((err as Error).message);
@@ -46,7 +47,7 @@ export function Dashboard() {
   const handleCreate = async () => {
     if (!newName.trim()) return;
     try {
-      await createState(token, { Name: newName });
+      await createState(token!, { Name: newName });
       setNewName("");
       loadStates();
     } catch (err) {
@@ -62,7 +63,7 @@ export function Dashboard() {
   const handleUpdate = async () => {
     if (!editingName.trim() || editingId === null) return;
     try {
-      await updateState(token, editingId, { Name: editingName });
+      await updateState(token!, editingId, { Name: editingName });
       setEditingId(null);
       setEditingName("");
       loadStates();

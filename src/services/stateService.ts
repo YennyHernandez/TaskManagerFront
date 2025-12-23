@@ -1,14 +1,16 @@
+import type { State } from "../components/StateTable";
+
 const API_URL = "https://localhost:7147/api/States";
 
-export async function fetchStates(token) {
+export async function fetchStates(token: string): Promise<State[]> {
   const res = await fetch(API_URL, {
     headers: { Authorization: `Bearer ${token}` }
   });
   if (!res.ok) throw new Error("Error al obtener los estados");
-  return res.json(); 
+  return res.json();
 }
 
-export async function fetchStateById(token, id) {
+export async function fetchStateById(token: string, id: number): Promise<State> {
   const res = await fetch(`${API_URL}/${id}`, {
     headers: { Authorization: `Bearer ${token}` }
   });
@@ -16,7 +18,7 @@ export async function fetchStateById(token, id) {
   return res.json();
 }
 
-export async function createState(token, state) {
+export async function createState(token: string, state: { Name: string }): Promise<State> {
   const res = await fetch(API_URL, {
     method: "POST",
     headers: {
@@ -32,7 +34,7 @@ export async function createState(token, state) {
   return res.json();
 }
 
-export async function updateState(token, id, state) {
+export async function updateState(token: string, id: number, state: { Name: string }): Promise<boolean> {
   const res = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
     headers: {
@@ -48,7 +50,7 @@ export async function updateState(token, id, state) {
   return true;
 }
 
-export async function deleteState(token, id) {
+export async function deleteState(token: string, id: number): Promise<boolean> {
   const res = await fetch(`${API_URL}/${id}`, {
     method: "DELETE",
     headers: {

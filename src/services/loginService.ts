@@ -1,5 +1,10 @@
-// src/services/loginService.jsx
-export async function loginService(user, password) {
+// src/services/loginService.ts
+
+interface LoginResponse {
+  token: string;
+}
+
+export async function loginService(user: string, password: string): Promise<LoginResponse> {
   const res = await fetch("https://localhost:7147/api/Token/Authentication", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
