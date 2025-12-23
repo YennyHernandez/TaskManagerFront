@@ -1,0 +1,48 @@
+
+import { createContext, useContext, useState, useEffect } from "react";
+import jwtDecode from "jwt-decode";
+
+const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(localStorage.getItem("token") || null);
+  const [username, setUsername] = useState(localStorage.getItem("username") || null);
+  const [role, setRole] = useState(null);
+
+  useEffect(() => {
+    if (token) {
+      try {
+          if (token && token.trim() !== "") {
+            const decoded = jwtDecode(token);
+            setRole(decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]);
+          }
+      } catch (err) {
+        console.error("Token inválido", err);
+        logout();
+      }
+    }
+  }, [token]);
+
+  const login = (token, username) => {
+    setToken(token);
+    setUsername(username);
+    localStorage.setItem("token", token);
+    localStorage.setItem("username", username);
+  };
+
+  const logout = () => {
+    setToken(null);
+    setUsername(null);
+    setRole(null);
+    localStorage.removeItem("token");
+    localStorage.removeItem("username");
+  };
+
+  return (
+    <AuthContext.Provider value={{ token, username, role, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
