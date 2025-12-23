@@ -85,31 +85,26 @@ export function Dashboard() {
         <p>Error: {error}</p>
       ) : (
         <>
-          <StateTable states={states} onDelete={handleDelete} onEdit={handleEdit} />
+        <StateTable 
+          states={states} 
+          onDelete={handleDelete} 
+          onEdit={handleEdit}
+          editingId={editingId}
+          editingName={editingName}
+          onEditingNameChange={setEditingName}
+          onSaveEdit={handleUpdate}
+          onCancelEdit={() => { setEditingId(null); setEditingName(""); }}
+        />
 
-          <div style={{ marginTop: "20px" }}>
-            {editingId ? (
-              <>
-                <input
-                  type="text"
-                  value={editingName}
-                  onChange={(e) => setEditingName(e.target.value)}
-                />
-                <button onClick={handleUpdate}>Actualizar</button>
-                <button onClick={() => setEditingId(null)}>Cancelar</button>
-              </>
-            ) : (
-              <>
-                <input
-                  type="text"
-                  placeholder="Nuevo estado"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                />
-                <button onClick={handleCreate}>Crear</button>
-              </>
-            )}
-          </div>
+        <div style={{ marginTop: "20px" }}>
+          <input
+            type="text"
+            placeholder="Nuevo estado"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <button onClick={handleCreate}>Crear</button>
+        </div>
         </>
       )}
     </div>
