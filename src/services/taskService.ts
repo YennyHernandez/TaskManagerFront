@@ -22,9 +22,10 @@ export interface UpdateTaskDto {
 
 export interface TaskFilterDto {
   StateId?: number;
+  FromDate?: string; // ISO date string
+  ToDate?: string; // ISO date string
   Page?: number;
   PageSize?: number;
-  Search?: string;
 }
 
 export interface PagedResult<T> {
@@ -38,12 +39,13 @@ const API_URL = "https://localhost:7147/api/Tasks";
 
 export async function fetchTasks(token: string, filter?: TaskFilterDto): Promise<PagedResult<Task>> {
   const params = new URLSearchParams();
-  if (filter?.StateId) params.append('StateId', filter.StateId.toString());
-  if (filter?.Page) params.append('Page', filter.Page.toString());
-  if (filter?.PageSize) params.append('PageSize', filter.PageSize.toString());
-  if (filter?.Search) params.append('Search', filter.Search);
+  if (filter?.StateId !== undefined && filter.StateId !== null) params.append('StateId', filter.StateId.toString());
+  if (filter?.FromDate) params.append('FromDate', filter.FromDate);
+  if (filter?.ToDate) params.append('ToDate', filter.ToDate);
+  if (filter?.Page !== undefined && filter.Page !== null) params.append('Page', filter.Page.toString());
+  if (filter?.PageSize !== undefined && filter.PageSize !== null) params.append('PageSize', filter.PageSize.toString());
 
-  const url = `${API_URL}?${params.toString()}`;
+  const url = params.toString() ? `${API_URL}?${params.toString()}` : API_URL;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` }
   });

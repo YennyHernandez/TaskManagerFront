@@ -30,6 +30,18 @@ export function Dashboard() {
     }
   });
 
+  const filterForm = useForm<{
+    stateId: number;
+    fromDate: string;
+    toDate: string;
+  }>({
+    defaultValues: {
+      stateId: 0,
+      fromDate: "",
+      toDate: ""
+    }
+  });
+
   const [states, setStates] = useState<State[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +54,16 @@ export function Dashboard() {
   const [taskStates, setTaskStates] = useState<{ Id: number; Name: string }[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [taskError, setTaskError] = useState<string | null>(null);
+
+  // Pagination and filters
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentFilters, setCurrentFilters] = useState<{
+    stateId?: number;
+    fromDate?: string;
+    toDate?: string;
+  }>({});
 
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
@@ -61,12 +83,21 @@ export function Dashboard() {
     }
   };
 
-  const loadTasks = async () => {
+  const loadTasks = async (filters?: typeof currentFilters, page: number = 1) => {
     if (!token) return;
     setLoadingTasks(true);
     try {
-      const data = await fetchTasks(token);
-      setTasks(data.Items || data);
+      const filterDto = {
+        StateId: filters?.stateId || undefined,
+        FromDate: filters?.fromDate || undefined,
+        ToDate: filters?.toDate || undefined,
+        Page: page,
+        PageSize: pageSize
+      };
+      const data = await fetchTasks(token, filterDto);
+      setTasks(data.Items || []);
+      setTotalCount(data.TotalCount || 0);
+      setCurrentPage(page);
     } catch (err) {
       setTaskError((err as Error).message);
     } finally {
@@ -136,10 +167,30 @@ export function Dashboard() {
     if (!window.confirm("¿Eliminar esta tarea?")) return;
     try {
       await deleteTask(token!, id);
-      loadTasks();
+      loadTasks(currentFilters, currentPage);
     } catch (err) {
       alert((err as Error).message);
     }
+  };
+
+  const handleFilter = async (data: { stateId: number; fromDate: string; toDate: string }) => {
+    const filters = {
+      stateId: data.stateId || undefined,
+      fromDate: data.fromDate || undefined,
+      toDate: data.toDate || undefined
+    };
+    setCurrentFilters(filters);
+    await loadTasks(filters, 1);
+  };
+
+  const handleClearFilters = async () => {
+    filterForm.reset();
+    setCurrentFilters({});
+    await loadTasks({}, 1);
+  };
+
+  const handlePageChange = async (page: number) => {
+    await loadTasks(currentFilters, page);
   };
 
   const handleCreateTask = async (data: { title: string; description: string; stateId: number }) => {
@@ -150,7 +201,7 @@ export function Dashboard() {
         StateId: data.stateId
       });
       taskForm.reset();
-      loadTasks();
+      loadTasks(currentFilters, currentPage);
     } catch (err) {
       alert((err as Error).message);
     }
@@ -174,166 +225,319 @@ export function Dashboard() {
       setEditingTaskId(null);
       setEditingTaskTitle("");
       setEditingTaskDescription("");
-      loadTasks();
+      loadTasks(currentFilters, currentPage);
     } catch (err) {
       alert((err as Error).message);
     }
   };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h2>Dashboard</h2>
-      <p>Bienvenido, {username}</p>
-      <button onClick={logout}>Cerrar sesión</button>
-
-      <h3>Estados</h3>
-      {loading ? (
-        <p>Cargando...</p>
-      ) : error ? (
-        <p>Error: {error}</p>
-      ) : (
-        <>
-        <StateTable 
-          states={states} 
-          onDelete={handleDelete} 
-          onEdit={handleEdit}
-          editingId={editingId}
-          editingName={editingName}
-          onEditingNameChange={setEditingName}
-          onSaveEdit={handleUpdate}
-          onCancelEdit={() => { setEditingId(null); setEditingName(""); }}
-        />
-
-        <div style={{ marginTop: "20px" }}>
-          <form onSubmit={stateForm.handleSubmit(handleCreate)}>
-            <input
-              type="text"
-              placeholder="Nuevo estado"
-              {...stateForm.register("name", {
-                required: "El nombre del estado es requerido",
-                minLength: {
-                  value: 2,
-                  message: "El nombre debe tener al menos 2 caracteres"
-                },
-                maxLength: {
-                  value: 50,
-                  message: "El nombre no puede exceder 50 caracteres"
-                }
-              })}
-            />
-            {stateForm.formState.errors.name && (
-              <p style={{ color: "red", fontSize: "12px" }}>
-                {stateForm.formState.errors.name.message}
-              </p>
-            )}
-            <button type="submit" disabled={stateForm.formState.isSubmitting}>
-              {stateForm.formState.isSubmitting ? "Creando..." : "Crear"}
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+              <p className="text-gray-600">Bienvenido, {username}</p>
+            </div>
+            <button
+              onClick={logout}
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors duration-200"
+            >
+              Cerrar sesión
             </button>
-          </form>
+          </div>
         </div>
-        </>
-      )}
 
-      <h3>Tareas</h3>
-      {loadingTasks ? (
-        <p>Cargando tareas...</p>
-      ) : taskError ? (
-        <p>Error: {taskError}</p>
-      ) : (
-        <>
-        <TaskTable
-          tasks={tasks}
-          states={taskStates}
-          onDelete={handleDeleteTask}
-          onEdit={handleEditTask}
-          editingId={editingTaskId}
-          editingTitle={editingTaskTitle}
-          editingDescription={editingTaskDescription}
-          editingStateId={editingTaskStateId}
-          onEditingTitleChange={setEditingTaskTitle}
-          onEditingDescriptionChange={setEditingTaskDescription}
-          onEditingStateIdChange={setEditingTaskStateId}
-          onSaveEdit={handleUpdateTask}
-          onCancelEdit={() => {
-            setEditingTaskId(null);
-            setEditingTaskTitle("");
-            setEditingTaskDescription("");
-          }}
-        />
-
-        <div style={{ marginTop: "20px" }}>
-          <form onSubmit={taskForm.handleSubmit(handleCreateTask)}>
-            <div style={{ marginBottom: "10px" }}>
-              <input
-                type="text"
-                placeholder="Título de la tarea"
-                {...taskForm.register("title", {
-                  required: "El título es requerido",
-                  minLength: {
-                    value: 3,
-                    message: "El título debe tener al menos 3 caracteres"
-                  },
-                  maxLength: {
-                    value: 100,
-                    message: "El título no puede exceder 100 caracteres"
-                  }
-                })}
-              />
-              {taskForm.formState.errors.title && (
-                <p style={{ color: "red", fontSize: "12px" }}>
-                  {taskForm.formState.errors.title.message}
-                </p>
-              )}
+        {/* States Section */}
+        <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">Estados</h2>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
             </div>
-
-            <div style={{ marginBottom: "10px" }}>
-              <textarea
-                placeholder="Descripción (opcional)"
-                {...taskForm.register("description", {
-                  maxLength: {
-                    value: 500,
-                    message: "La descripción no puede exceder 500 caracteres"
-                  }
-                })}
-              />
-              {taskForm.formState.errors.description && (
-                <p style={{ color: "red", fontSize: "12px" }}>
-                  {taskForm.formState.errors.description.message}
-                </p>
-              )}
+          ) : error ? (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <p className="text-red-800">Error: {error}</p>
             </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto mb-6">
+                <StateTable
+                  states={states}
+                  onDelete={handleDelete}
+                  onEdit={handleEdit}
+                  editingId={editingId}
+                  editingName={editingName}
+                  onEditingNameChange={setEditingName}
+                  onSaveEdit={handleUpdate}
+                  onCancelEdit={() => { setEditingId(null); setEditingName(""); }}
+                />
+              </div>
 
-            <div style={{ marginBottom: "10px" }}>
-              <select
-                {...taskForm.register("stateId", {
-                  required: "Debe seleccionar un estado",
-                  min: {
-                    value: 1,
-                    message: "Debe seleccionar un estado válido"
-                  }
-                })}
-              >
-                <option value={0}>Seleccionar estado</option>
-                {taskStates.map((s) => (
-                  <option key={s.Id} value={s.Id}>
-                    {s.Name}
-                  </option>
-                ))}
-              </select>
-              {taskForm.formState.errors.stateId && (
-                <p style={{ color: "red", fontSize: "12px" }}>
-                  {taskForm.formState.errors.stateId.message}
-                </p>
-              )}
-            </div>
-
-            <button type="submit" disabled={taskForm.formState.isSubmitting}>
-              {taskForm.formState.isSubmitting ? "Creando..." : "Crear Tarea"}
-            </button>
-          </form>
+              <div className="border-t pt-6">
+                <form onSubmit={stateForm.handleSubmit(handleCreate)} className="max-w-md">
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        placeholder="Nuevo estado"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        {...stateForm.register("name", {
+                          required: "El nombre del estado es requerido",
+                          minLength: {
+                            value: 2,
+                            message: "El nombre debe tener al menos 2 caracteres"
+                          },
+                          maxLength: {
+                            value: 50,
+                            message: "El nombre no puede exceder 50 caracteres"
+                          }
+                        })}
+                      />
+                      {stateForm.formState.errors.name && (
+                        <p className="mt-1 text-sm text-red-600">
+                          {stateForm.formState.errors.name.message}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={stateForm.formState.isSubmitting}
+                      className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-4 py-2 rounded-md transition-colors duration-200"
+                    >
+                      {stateForm.formState.isSubmitting ? "Creando..." : "Crear"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </>
+          )}
         </div>
-        </>
-      )}
+
+        {/* Tasks Section */}
+        <div className="bg-white shadow-sm rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-6">Tareas</h2>
+
+          {/* Filters */}
+          <div className="bg-gray-50 rounded-lg p-4 mb-6">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">Filtros</h3>
+            <form onSubmit={filterForm.handleSubmit(handleFilter)} className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Estado
+                </label>
+                <select
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  {...filterForm.register("stateId")}
+                >
+                  <option value={0}>Todos los estados</option>
+                  {taskStates.map((s) => (
+                    <option key={s.Id} value={s.Id}>
+                      {s.Name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Desde
+                </label>
+                <input
+                  type="date"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  {...filterForm.register("fromDate")}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Hasta
+                </label>
+                <input
+                  type="date"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  {...filterForm.register("toDate")}
+                />
+              </div>
+
+              <div className="flex items-end gap-2">
+                <button
+                  type="submit"
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition-colors duration-200"
+                >
+                  Filtrar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md transition-colors duration-200"
+                >
+                  Limpiar
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Tasks Table */}
+          {loadingTasks ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            </div>
+          ) : taskError ? (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <p className="text-red-800">Error: {taskError}</p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto mb-6">
+                <TaskTable
+                  tasks={tasks}
+                  states={taskStates}
+                  onDelete={handleDeleteTask}
+                  onEdit={handleEditTask}
+                  editingId={editingTaskId}
+                  editingTitle={editingTaskTitle}
+                  editingDescription={editingTaskDescription}
+                  editingStateId={editingTaskStateId}
+                  onEditingTitleChange={setEditingTaskTitle}
+                  onEditingDescriptionChange={setEditingTaskDescription}
+                  onEditingStateIdChange={setEditingTaskStateId}
+                  onSaveEdit={handleUpdateTask}
+                  onCancelEdit={() => {
+                    setEditingTaskId(null);
+                    setEditingTaskTitle("");
+                    setEditingTaskDescription("");
+                  }}
+                />
+              </div>
+
+              {/* Pagination */}
+              {totalCount > pageSize && (
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-gray-700">
+                    Mostrando {((currentPage - 1) * pageSize) + 1} a {Math.min(currentPage * pageSize, totalCount)} de {totalCount} resultados
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handlePageChange(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    >
+                      Anterior
+                    </button>
+                    <span className="px-3 py-1 text-sm text-gray-700">
+                      Página {currentPage} de {Math.ceil(totalCount / pageSize)}
+                    </span>
+                    <button
+                      onClick={() => handlePageChange(currentPage + 1)}
+                      disabled={currentPage === Math.ceil(totalCount / pageSize)}
+                      className="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    >
+                      Siguiente
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Create Task Form */}
+              <div className="border-t pt-6 mt-6">
+                <h3 className="text-lg font-medium text-gray-900 mb-4">Crear Nueva Tarea</h3>
+                <form onSubmit={taskForm.handleSubmit(handleCreateTask)} className="max-w-2xl">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Título *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Título de la tarea"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        {...taskForm.register("title", {
+                          required: "El título es requerido",
+                          minLength: {
+                            value: 3,
+                            message: "El título debe tener al menos 3 caracteres"
+                          },
+                          maxLength: {
+                            value: 100,
+                            message: "El título no puede exceder 100 caracteres"
+                          }
+                        })}
+                      />
+                      {taskForm.formState.errors.title && (
+                        <p className="mt-1 text-sm text-red-600">
+                          {taskForm.formState.errors.title.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Estado *
+                      </label>
+                      <select
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        {...taskForm.register("stateId", {
+                          required: "Debe seleccionar un estado",
+                          min: {
+                            value: 1,
+                            message: "Debe seleccionar un estado válido"
+                          }
+                        })}
+                      >
+                        <option value={0}>Seleccionar estado</option>
+                        {taskStates.map((s) => (
+                          <option key={s.Id} value={s.Id}>
+                            {s.Name}
+                          </option>
+                        ))}
+                      </select>
+                      {taskForm.formState.errors.stateId && (
+                        <p className="mt-1 text-sm text-red-600">
+                          {taskForm.formState.errors.stateId.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      Descripción
+                    </label>
+                    <textarea
+                      placeholder="Descripción de la tarea (opcional)"
+                      rows={3}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      {...taskForm.register("description", {
+                        maxLength: {
+                          value: 500,
+                          message: "La descripción no puede exceder 500 caracteres"
+                        }
+                      })}
+                    />
+                    {taskForm.formState.errors.description && (
+                      <p className="mt-1 text-sm text-red-600">
+                        {taskForm.formState.errors.description.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={taskForm.formState.isSubmitting}
+                    className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-6 py-2 rounded-md transition-colors duration-200"
+                  >
+                    {taskForm.formState.isSubmitting ? "Creando..." : "Crear Tarea"}
+                  </button>
+                </form>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
