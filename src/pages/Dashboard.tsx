@@ -175,7 +175,7 @@ export function Dashboard() {
 
   const handleFilter = async (data: { stateId: number; fromDate: string; toDate: string }) => {
     const filters = {
-      stateId: data.stateId || undefined,
+      stateId: data.stateId > 0 ? data.stateId : undefined,
       fromDate: data.fromDate || undefined,
       toDate: data.toDate || undefined
     };
