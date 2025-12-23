@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { useAuth } from "../context/AuthContext";
 import { StateTable } from "../components/StateTable";
 import type { State } from "../components/StateTable";
@@ -12,11 +13,27 @@ export function Dashboard() {
   if (!auth) return <div>Loading...</div>; 
   const { username, token, logout } = auth;
 
+  // Form hooks
+  const stateForm = useForm<{ name: string }>({
+    defaultValues: { name: "" }
+  });
+
+  const taskForm = useForm<{
+    title: string;
+    description: string;
+    stateId: number;
+  }>({
+    defaultValues: {
+      title: "",
+      description: "",
+      stateId: 0
+    }
+  });
+
   const [states, setStates] = useState<State[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState("");
 
@@ -26,9 +43,6 @@ export function Dashboard() {
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [taskError, setTaskError] = useState<string | null>(null);
 
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskDescription, setNewTaskDescription] = useState("");
-  const [newTaskStateId, setNewTaskStateId] = useState<number>(0);
   const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState("");
   const [editingTaskDescription, setEditingTaskDescription] = useState("");
@@ -65,7 +79,9 @@ export function Dashboard() {
     try {
       const data = await fetchTaskStates(token);
       setTaskStates(data);
-      if (data.length > 0) setNewTaskStateId(data[0].Id);
+      if (data.length > 0) {
+        taskForm.setValue("stateId", data[0].Id);
+      }
     } catch (err) {
       console.error("Error loading task states:", err);
     }
@@ -89,11 +105,10 @@ export function Dashboard() {
     }
   };
 
-  const handleCreate = async () => {
-    if (!newName.trim()) return;
+  const handleCreate = async (data: { name: string }) => {
     try {
-      await createState(token!, { Name: newName });
-      setNewName("");
+      await createState(token!, { Name: data.name });
+      stateForm.reset();
       loadStates();
     } catch (err) {
       alert((err as Error).message);
@@ -127,16 +142,14 @@ export function Dashboard() {
     }
   };
 
-  const handleCreateTask = async () => {
-    if (!newTaskTitle.trim() || newTaskStateId === 0) return;
+  const handleCreateTask = async (data: { title: string; description: string; stateId: number }) => {
     try {
       await createTask(token!, {
-        Title: newTaskTitle,
-        Description: newTaskDescription,
-        StateId: newTaskStateId
+        Title: data.title,
+        Description: data.description,
+        StateId: data.stateId
       });
-      setNewTaskTitle("");
-      setNewTaskDescription("");
+      taskForm.reset();
       loadTasks();
     } catch (err) {
       alert((err as Error).message);
@@ -192,13 +205,31 @@ export function Dashboard() {
         />
 
         <div style={{ marginTop: "20px" }}>
-          <input
-            type="text"
-            placeholder="Nuevo estado"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-          />
-          <button onClick={handleCreate}>Crear</button>
+          <form onSubmit={stateForm.handleSubmit(handleCreate)}>
+            <input
+              type="text"
+              placeholder="Nuevo estado"
+              {...stateForm.register("name", {
+                required: "El nombre del estado es requerido",
+                minLength: {
+                  value: 2,
+                  message: "El nombre debe tener al menos 2 caracteres"
+                },
+                maxLength: {
+                  value: 50,
+                  message: "El nombre no puede exceder 50 caracteres"
+                }
+              })}
+            />
+            {stateForm.formState.errors.name && (
+              <p style={{ color: "red", fontSize: "12px" }}>
+                {stateForm.formState.errors.name.message}
+              </p>
+            )}
+            <button type="submit" disabled={stateForm.formState.isSubmitting}>
+              {stateForm.formState.isSubmitting ? "Creando..." : "Crear"}
+            </button>
+          </form>
         </div>
         </>
       )}
@@ -231,28 +262,75 @@ export function Dashboard() {
         />
 
         <div style={{ marginTop: "20px" }}>
-          <input
-            type="text"
-            placeholder="Título de la tarea"
-            value={newTaskTitle}
-            onChange={(e) => setNewTaskTitle(e.target.value)}
-          />
-          <textarea
-            placeholder="Descripción"
-            value={newTaskDescription}
-            onChange={(e) => setNewTaskDescription(e.target.value)}
-          />
-          <select
-            value={newTaskStateId}
-            onChange={(e) => setNewTaskStateId(Number(e.target.value))}
-          >
-            {taskStates.map((s) => (
-              <option key={s.Id} value={s.Id}>
-                {s.Name}
-              </option>
-            ))}
-          </select>
-          <button onClick={handleCreateTask}>Crear Tarea</button>
+          <form onSubmit={taskForm.handleSubmit(handleCreateTask)}>
+            <div style={{ marginBottom: "10px" }}>
+              <input
+                type="text"
+                placeholder="Título de la tarea"
+                {...taskForm.register("title", {
+                  required: "El título es requerido",
+                  minLength: {
+                    value: 3,
+                    message: "El título debe tener al menos 3 caracteres"
+                  },
+                  maxLength: {
+                    value: 100,
+                    message: "El título no puede exceder 100 caracteres"
+                  }
+                })}
+              />
+              {taskForm.formState.errors.title && (
+                <p style={{ color: "red", fontSize: "12px" }}>
+                  {taskForm.formState.errors.title.message}
+                </p>
+              )}
+            </div>
+
+            <div style={{ marginBottom: "10px" }}>
+              <textarea
+                placeholder="Descripción (opcional)"
+                {...taskForm.register("description", {
+                  maxLength: {
+                    value: 500,
+                    message: "La descripción no puede exceder 500 caracteres"
+                  }
+                })}
+              />
+              {taskForm.formState.errors.description && (
+                <p style={{ color: "red", fontSize: "12px" }}>
+                  {taskForm.formState.errors.description.message}
+                </p>
+              )}
+            </div>
+
+            <div style={{ marginBottom: "10px" }}>
+              <select
+                {...taskForm.register("stateId", {
+                  required: "Debe seleccionar un estado",
+                  min: {
+                    value: 1,
+                    message: "Debe seleccionar un estado válido"
+                  }
+                })}
+              >
+                <option value={0}>Seleccionar estado</option>
+                {taskStates.map((s) => (
+                  <option key={s.Id} value={s.Id}>
+                    {s.Name}
+                  </option>
+                ))}
+              </select>
+              {taskForm.formState.errors.stateId && (
+                <p style={{ color: "red", fontSize: "12px" }}>
+                  {taskForm.formState.errors.stateId.message}
+                </p>
+              )}
+            </div>
+
+            <button type="submit" disabled={taskForm.formState.isSubmitting}>
+              {taskForm.formState.isSubmitting ? "Creando..." : "Crear Tarea"}
+            </button>
+          </form>
         </div>
         </>
       )}
