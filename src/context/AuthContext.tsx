@@ -1,21 +1,34 @@
 
-import { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 import jwtDecode from "jwt-decode";
 
-const AuthContext = createContext();
+interface DecodedToken {
+  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": string;
+  // Add other claims if needed
+}
 
-export const AuthProvider = ({ children }) => {
+interface AuthContextType {
+  token: string | null;
+  username: string | null;
+  role: string | null;
+  login: (token: string, username: string) => void;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem("token") || null);
   const [username, setUsername] = useState(localStorage.getItem("username") || null);
-  const [role, setRole] = useState(null);
+  const [role, setRole] = useState<string | null>(null);
 
   useEffect(() => {
     if (token) {
       try {
-          if (token && token.trim() !== "") {
-            const decoded = jwtDecode(token);
-            setRole(decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]);
-          }
+        if (token && token.trim() !== "") {
+          const decoded = jwtDecode<DecodedToken>(token);
+          setRole(decoded["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"]);
+        }
       } catch (err) {
         console.error("Token inválido", err);
         logout();
@@ -23,7 +36,7 @@ export const AuthProvider = ({ children }) => {
     }
   }, [token]);
 
-  const login = (token, username) => {
+  const login = (token: string, username: string) => {
     setToken(token);
     setUsername(username);
     localStorage.setItem("token", token);

@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { StateTable } from "../components/StateTable";
+import type { State } from "../components/StateTable";
 import { fetchStates, createState, updateState, deleteState } from "../services/stateService.ts";
 
 export function Dashboard() {
-  const { username, token, logout } = useAuth();
+  const auth = useAuth();
+  if (!auth) return <div>Loading...</div>; // or handle null
+  const { username, token, logout } = auth;
 
-  const [states, setStates] = useState([]);
+  const [states, setStates] = useState<State[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   const [newName, setNewName] = useState("");
-  const [editingId, setEditingId] = useState(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState("");
 
   const loadStates = async () => {
@@ -20,7 +23,7 @@ export function Dashboard() {
       const data = await fetchStates(token);
       setStates(data);
     } catch (err) {
-      setError(err.message);
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -30,13 +33,13 @@ export function Dashboard() {
     if (token) loadStates();
   }, [token]);
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (id: number) => {
     if (!window.confirm("¿Eliminar este estado?")) return;
     try {
       await deleteState(token, id);
       loadStates();
     } catch (err) {
-      alert(err.message);
+      alert((err as Error).message);
     }
   };
 
@@ -47,24 +50,24 @@ export function Dashboard() {
       setNewName("");
       loadStates();
     } catch (err) {
-      alert(err.message);
+      alert((err as Error).message);
     }
   };
 
-  const handleEdit = (state) => {
-    setEditingId(state.id);
-    setEditingName(state.nombre);
+  const handleEdit = (state: State) => {
+    setEditingId(state.Id);
+    setEditingName(state.Name);
   };
 
   const handleUpdate = async () => {
-    if (!editingName.trim()) return;
+    if (!editingName.trim() || editingId === null) return;
     try {
-      await updateState(token, editingId, { nombre: editingName });
+      await updateState(token, editingId, { Name: editingName });
       setEditingId(null);
       setEditingName("");
       loadStates();
     } catch (err) {
-      alert(err.message);
+      alert((err as Error).message);
     }
   };
 

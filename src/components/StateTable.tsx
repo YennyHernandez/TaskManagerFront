@@ -1,6 +1,19 @@
-export const StateTable = ({ states, onDelete, onEdit }) => {
+import React from "react";
+
+export interface State {
+  Id: number;
+  Name: string;
+}
+
+interface StateTableProps {
+  states: State[];
+  onDelete: (id: number) => void;
+  onEdit: (state: State) => void;
+}
+
+export const StateTable: React.FC<StateTableProps> = ({ states, onDelete, onEdit }) => {
   return (
-    <table border="1" cellPadding="5">
+    <table border={1} cellPadding={5}>
       <thead>
         <tr>
           <th>Id</th>
