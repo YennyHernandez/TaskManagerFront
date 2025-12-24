@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "../context/AuthContext";
-import type { Task } from "../components/TaskTable";
+import type { Task } from "../models/Task";
 import { fetchTasks, createTask, updateTask, deleteTask, fetchTaskStates } from "../services/taskService";
 
 export const useTasksPage = () => {

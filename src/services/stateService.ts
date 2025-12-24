@@ -1,4 +1,4 @@
-import type { State } from "../components/StateTable";
+import type { State } from "../models/State";
 
 const API_URL = "https://localhost:7147/api/States";
 

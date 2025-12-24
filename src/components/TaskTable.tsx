@@ -1,39 +1,5 @@
 import React from "react";
-
-export interface Task {
-  Id: number;
-  Title: string;
-  Description?: string;
-  StateId: number;
-  StateName?: string;
-  CreatedAt: string;
-  UpdatedAt?: string;
-}
-
-interface TaskTableProps {
-  tasks: Task[];
-  states: { Id: number; Name: string }[];
-  onDelete: (id: number) => void;
-  onEdit: (task: Task) => void;
-  editingId: number | null;
-  editingTitle: string;
-  editingDescription: string;
-  editingStateId: number;
-  onEditingTitleChange: (title: string) => void;
-  onEditingDescriptionChange: (description: string) => void;
-  onEditingStateIdChange: (stateId: number) => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
-  currentPage: number;
-  totalCount: number;
-  totalPages: number;
-  pageSize: number;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
-  sortField: string;
-  sortDirection: 'asc' | 'desc';
-  onSort: (field: string) => void;
-}
+import type { TaskTableProps } from "../models/TaskTableProps";
 
 export const TaskTable: React.FC<TaskTableProps> = ({
   tasks,

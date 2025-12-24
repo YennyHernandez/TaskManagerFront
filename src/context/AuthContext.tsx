@@ -1,18 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import jwtDecode from "jwt-decode";
-
-interface DecodedToken {
-  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role": string;
-}
-
-interface AuthContextType {
-  token: string | null;
-  username: string | null;
-  role: string | null;
-  login: (token: string, username: string) => void;
-  logout: () => void;
-}
+import type { AuthContextType, DecodedToken } from "../models/AuthContextType";
 
 const AuthContext = createContext<AuthContextType | null>(null);
 

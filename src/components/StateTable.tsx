@@ -1,20 +1,5 @@
 import React from "react";
-
-export interface State {
-  Id: number;
-  Name: string;
-}
-
-interface StateTableProps {
-  states: State[];
-  onDelete: (id: number) => void;
-  onEdit: (state: State) => void;
-  editingId: number | null;
-  editingName: string;
-  onEditingNameChange: (name: string) => void;
-  onSaveEdit: () => void;
-  onCancelEdit: () => void;
-}
+import type { StateTableProps } from "../models/StateTableProps";
 
 export const StateTable: React.FC<StateTableProps> = ({
   states,
