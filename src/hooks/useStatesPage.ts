@@ -13,7 +13,6 @@ export const useStatesPage = () => {
   if (!auth) throw new Error("Auth context not found");
   const { token } = auth;
 
-  // Form hooks
   const stateForm = useForm<{
     name: string;
   }>({
@@ -22,12 +21,10 @@ export const useStatesPage = () => {
     }
   });
 
-  // States state
   const [states, setStates] = useState<State[]>([]);
   const [loadingStates, setLoadingStates] = useState(false);
   const [stateError, setStateError] = useState<string | null>(null);
 
-  // Editing state
   const [editingStateId, setEditingStateId] = useState<number | null>(null);
   const [editingStateName, setEditingStateName] = useState("");
 
@@ -88,17 +85,12 @@ export const useStatesPage = () => {
   };
 
   return {
-    // Forms
     stateForm,
-
-    // State
     states,
     loadingStates,
     stateError,
     editingStateId,
     editingStateName,
-
-    // Actions
     handleDeleteState,
     handleCreateState,
     handleEditState,

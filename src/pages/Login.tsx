@@ -35,7 +35,6 @@ export function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
-        {/* Header */}
         <div className="text-center">
           <div className="mx-auto h-16 w-16 bg-blue-600 rounded-full flex items-center justify-center">
             <svg className="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -50,10 +49,8 @@ export function Login() {
           </p>
         </div>
 
-        {/* Form */}
         <div className="bg-white py-8 px-6 shadow-xl rounded-lg border border-gray-200">
           <form className="space-y-6" onSubmit={loginForm.handleSubmit(onSubmit)}>
-            {/* Username Field */}
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
                 Usuario
@@ -101,7 +98,6 @@ export function Login() {
               )}
             </div>
 
-            {/* Password Field */}
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
                 Contraseña
@@ -145,7 +141,6 @@ export function Login() {
               )}
             </div>
 
-            {/* Submit Button */}
             <div>
               <button
                 type="submit"
@@ -172,7 +167,6 @@ export function Login() {
             </div>
           </form>
 
-          {/* Messages */}
           {error && (
             <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-md">
               <div className="flex">
@@ -214,7 +208,6 @@ export function Login() {
           )}
         </div>
 
-        {/* Footer */}
         <div className="text-center">
           <p className="text-sm text-gray-600">
             Sistema de Gestión de Tareas

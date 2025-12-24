@@ -17,7 +17,6 @@ export function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
         <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
@@ -33,7 +32,6 @@ export function Dashboard() {
           </div>
         </div>
 
-        {/* Navigation */}
         <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
           <nav className="flex space-x-8">
             {navigation.map((item) => (
@@ -53,7 +51,6 @@ export function Dashboard() {
           </nav>
         </div>
 
-        {/* Content */}
         <Outlet />
       </div>
     </div>

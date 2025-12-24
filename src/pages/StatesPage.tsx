@@ -3,17 +3,13 @@ import { useStatesPage } from "../hooks/useStatesPage";
 
 export function StatesPage() {
   const {
-    // Forms
     stateForm,
-
-    // State
     states,
     loadingStates,
     stateError,
     editingStateId,
     editingStateName,
 
-    // Actions
     handleDeleteState,
     handleCreateState,
     handleEditState,
@@ -25,7 +21,6 @@ export function StatesPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
         <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
@@ -34,7 +29,6 @@ export function StatesPage() {
           </div>
         </div>
 
-        {/* States Section */}
         <div className="bg-white shadow-sm rounded-lg p-6">
           {loadingStates ? (
             <div className="flex justify-center py-8">

@@ -10,8 +10,6 @@ export const useLogin = () => {
   const auth = useAuth();
   if (!auth) throw new Error("Auth context not found");
   const { login: authLogin } = auth;
-
-  // Form hooks
   const loginForm = useForm<{
     username: string;
     password: string;
@@ -20,10 +18,7 @@ export const useLogin = () => {
       username: "",
       password: ""
     }
-  });
-
-  // Login state
-  
+  });  
 
   const handleLogin = async (data: { username: string; password: string }) => {
     setLoading(true);
@@ -41,14 +36,10 @@ export const useLogin = () => {
   };
 
   return {
-    // Forms
     loginForm,
-
-    // State
     loading,
     error,
     success,
-    // Actions
     handleLogin,
   };
 };

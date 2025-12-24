@@ -9,7 +9,6 @@ export const useTasksPage = () => {
   if (!auth) throw new Error("Auth context not found");
   const { token } = auth;
 
-  // Form hooks
   const taskForm = useForm<{
     title: string;
     description: string;
@@ -36,13 +35,11 @@ export const useTasksPage = () => {
     }
   });
 
-  // Tasks state
   const [tasks, setTasks] = useState<Task[]>([]);
   const [taskStates, setTaskStates] = useState<{ Id: number; Name: string }[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [taskError, setTaskError] = useState<string | null>(null);
 
-  // Pagination and filters
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalCount, setTotalCount] = useState(0);
@@ -53,10 +50,8 @@ export const useTasksPage = () => {
     toDate?: string;
   }>({});
 
-  // Search state
   const [searchTitle, setSearchTitle] = useState("");
 
-  // Sorting
   const [sortField, setSortField] = useState<string>('Id');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
@@ -78,7 +73,6 @@ export const useTasksPage = () => {
       };
       const data = await fetchTasks(token, filterDto);
 
-      // Apply frontend sorting
       let sortedItems = [...data.Items];
       if (sortField === 'Id') {
         sortedItems.sort((a, b) => {
@@ -92,7 +86,6 @@ export const useTasksPage = () => {
         });
       }
 
-      // Apply frontend title search
       if (searchTitle.trim()) {
         sortedItems = sortedItems.filter(task =>
           task.Title.toLowerCase().includes(searchTitle.toLowerCase())
@@ -130,7 +123,6 @@ export const useTasksPage = () => {
     }
   }, [token]);
 
-  // Effect for search filtering
   useEffect(() => {
     if (token) {
       loadTasks(currentFilters, 1);
@@ -180,7 +172,6 @@ export const useTasksPage = () => {
     setSortField(field);
     setSortDirection(newDirection);
 
-    // Apply sorting to current tasks without making a new API call
     setTasks(prevTasks => {
       const sorted = [...prevTasks].sort((a, b) => {
         const aValue = a.Id;
@@ -234,11 +225,8 @@ export const useTasksPage = () => {
   };
 
   return {
-    // Forms
     taskForm,
     filterForm,
-
-    // State
     tasks,
     taskStates,
     loadingTasks,
@@ -254,8 +242,6 @@ export const useTasksPage = () => {
     editingTaskTitle,
     editingTaskDescription,
     editingTaskStateId,
-
-    // Actions
     setSearchTitle,
     handleDeleteTask,
     handleFilter,

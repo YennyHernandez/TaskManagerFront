@@ -3,11 +3,8 @@ import { useTasksPage } from "../hooks/useTasksPage";
 
 export function TasksPage() {
   const {
-    // Forms
     taskForm,
     filterForm,
-
-    // State
     tasks,
     taskStates,
     loadingTasks,
@@ -23,8 +20,6 @@ export function TasksPage() {
     editingTaskTitle,
     editingTaskDescription,
     editingTaskStateId,
-
-    // Actions
     setSearchTitle,
     handleDeleteTask,
     handleFilter,
@@ -44,7 +39,6 @@ export function TasksPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
         <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
@@ -53,9 +47,7 @@ export function TasksPage() {
           </div>
         </div>
 
-        {/* Tasks Section */}
         <div className="bg-white shadow-sm rounded-lg p-6">
-          {/* Filters and Search */}
           <div className="bg-gray-50 rounded-lg p-4 mb-6">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Filtros y Búsqueda</h3>
             <form onSubmit={filterForm.handleSubmit(handleFilter)} className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -160,7 +152,6 @@ export function TasksPage() {
             </form>
           </div>
 
-          {/* Tasks Table */}
           {loadingTasks ? (
             <div className="flex justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -202,7 +193,6 @@ export function TasksPage() {
                 />
               </div>
 
-              {/* Create Task Form */}
               <div className="border-t pt-6 mt-6">
                 <h3 className="text-lg font-medium text-gray-900 mb-4">Crear Nueva Tarea</h3>
                 <form onSubmit={taskForm.handleSubmit(handleCreateTask)} className="max-w-2xl">

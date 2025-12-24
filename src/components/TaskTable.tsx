@@ -24,14 +24,12 @@ interface TaskTableProps {
   onEditingStateIdChange: (stateId: number) => void;
   onSaveEdit: () => void;
   onCancelEdit: () => void;
-  // Pagination props
   currentPage: number;
   totalCount: number;
   totalPages: number;
   pageSize: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
-  // Sorting props
   sortField: string;
   sortDirection: 'asc' | 'desc';
   onSort: (field: string) => void;
@@ -51,14 +49,12 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   onEditingStateIdChange,
   onSaveEdit,
   onCancelEdit,
-  // Pagination props
   currentPage,
   totalCount,
   totalPages,
   pageSize,
   onPageChange,
   onPageSizeChange,
-  // Sorting props
   sortField,
   sortDirection,
   onSort
@@ -212,7 +208,6 @@ export const TaskTable: React.FC<TaskTableProps> = ({
         </tbody>
       </table>
 
-      {/* Pagination Controls */}
       <div className="flex items-center justify-between px-6 py-3 bg-white border-t border-gray-200">
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
