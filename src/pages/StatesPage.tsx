@@ -1,82 +1,26 @@
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { useAuth } from "../context/AuthContext";
 import { StateTable } from "../components/StateTable";
-import type { State } from "../components/StateTable";
-import { fetchStates, createState, updateState, deleteState } from "../services/stateService.ts";
+import { useStatesPage } from "../hooks/useStatesPage";
 
 export function StatesPage() {
-  const auth = useAuth();
-  if (!auth) return <div>Loading...</div>;
-  const { username, token, logout } = auth;
+  const {
+    // Forms
+    stateForm,
 
-  // Form hooks
-  const stateForm = useForm<{ name: string }>({
-    defaultValues: { name: "" }
-  });
+    // State
+    states,
+    loadingStates,
+    stateError,
+    editingStateId,
+    editingStateName,
 
-  const [states, setStates] = useState<State[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editingName, setEditingName] = useState("");
-
-  const loadStates = async () => {
-    if (!token) return;
-    setLoading(true);
-    try {
-      const data = await fetchStates(token);
-      setStates(data);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (token) {
-      loadStates();
-    }
-  }, [token]);
-
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("¿Eliminar este estado?")) return;
-    try {
-      await deleteState(token!, id);
-      loadStates();
-    } catch (err) {
-      alert((err as Error).message);
-    }
-  };
-
-  const handleCreate = async (data: { name: string }) => {
-    try {
-      await createState(token!, { Name: data.name });
-      stateForm.reset();
-      loadStates();
-    } catch (err) {
-      alert((err as Error).message);
-    }
-  };
-
-  const handleEdit = (state: State) => {
-    setEditingId(state.Id);
-    setEditingName(state.Name);
-  };
-
-  const handleUpdate = async () => {
-    if (!editingName.trim() || editingId === null) return;
-    try {
-      await updateState(token!, editingId, { Name: editingName });
-      setEditingId(null);
-      setEditingName("");
-      loadStates();
-    } catch (err) {
-      alert((err as Error).message);
-    }
-  };
+    // Actions
+    handleDeleteState,
+    handleCreateState,
+    handleEditState,
+    handleUpdateState,
+    setEditingStateName,
+    setEditingStateId,
+  } = useStatesPage();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -92,31 +36,31 @@ export function StatesPage() {
 
         {/* States Section */}
         <div className="bg-white shadow-sm rounded-lg p-6">
-          {loading ? (
+          {loadingStates ? (
             <div className="flex justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
             </div>
-          ) : error ? (
+          ) : stateError ? (
             <div className="bg-red-50 border border-red-200 rounded-md p-4">
-              <p className="text-red-800">Error: {error}</p>
+              <p className="text-red-800">Error: {stateError}</p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto mb-6">
                 <StateTable
                   states={states}
-                  onDelete={handleDelete}
-                  onEdit={handleEdit}
-                  editingId={editingId}
-                  editingName={editingName}
-                  onEditingNameChange={setEditingName}
-                  onSaveEdit={handleUpdate}
-                  onCancelEdit={() => { setEditingId(null); setEditingName(""); }}
+                  onDelete={handleDeleteState}
+                  onEdit={handleEditState}
+                  editingId={editingStateId}
+                  editingName={editingStateName}
+                  onEditingNameChange={setEditingStateName}
+                  onSaveEdit={handleUpdateState}
+                  onCancelEdit={() => { setEditingStateId(null); setEditingStateName(""); }}
                 />
               </div>
 
               <div className="border-t pt-6">
-                <form onSubmit={stateForm.handleSubmit(handleCreate)} className="max-w-md">
+                <form onSubmit={stateForm.handleSubmit(handleCreateState)} className="max-w-md">
                   <div className="flex gap-3">
                     <div className="flex-1">
                       <input

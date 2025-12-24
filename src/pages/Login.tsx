@@ -1,9 +1,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
-import { useAuth } from "../context/AuthContext";
-import { loginService } from "../services/loginService.ts";
+import { useLogin } from "../hooks/useLogin";
 
 interface LoginFormData {
   username: string;
@@ -11,49 +9,29 @@ interface LoginFormData {
 }
 
 export function Login() {
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  const auth = useAuth();
-  if (!auth) return <div>Loading...</div>;
-  const { login } = auth;
   const navigate = useNavigate();
 
   const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    reset
-  } = useForm<LoginFormData>({
-    defaultValues: {
-      username: "",
-      password: ""
-    }
-  });
+    loginForm,
+    loading,
+    error,
+    handleLogin,
+  } = useLogin();
 
   const onSubmit = async (data: LoginFormData) => {
-    setError(null);
     setSuccess(null);
-    setIsLoading(true);
-
     try {
-      const response = await loginService(data.username, data.password);
-      login(response.token, data.username);
-
+      await handleLogin(data);
       setSuccess("¡Inicio de sesión exitoso! Redirigiendo...");
 
       // Pequeño delay para mostrar el mensaje de éxito
       setTimeout(() => {
         navigate("/dashboard");
       }, 1000);
-
     } catch (err) {
-      const errorMessage = (err as Error).message || "Error al iniciar sesión. Verifica tus credenciales.";
-      setError(errorMessage);
-      reset({ password: "" }); // Limpiar solo la contraseña en caso de error
-    } finally {
-      setIsLoading(false);
+      // Error is handled by the hook
+      loginForm.reset({ password: "" }); // Limpiar solo la contraseña en caso de error
     }
   };
 
@@ -77,7 +55,7 @@ export function Login() {
 
         {/* Form */}
         <div className="bg-white py-8 px-6 shadow-xl rounded-lg border border-gray-200">
-          <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+          <form className="space-y-6" onSubmit={loginForm.handleSubmit(onSubmit)}>
             {/* Username Field */}
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
@@ -89,12 +67,12 @@ export function Login() {
                   type="text"
                   autoComplete="username"
                   className={`w-full px-3 py-2 pl-10 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-200 ${
-                    errors.username
+                    loginForm.formState.errors.username
                       ? 'border-red-300 focus:ring-red-500'
                       : 'border-gray-300'
                   }`}
                   placeholder="Ingresa tu usuario"
-                  {...register("username", {
+                  {...loginForm.register("username", {
                     required: "El usuario es requerido",
                     minLength: {
                       value: 3,
@@ -116,12 +94,12 @@ export function Login() {
                   </svg>
                 </div>
               </div>
-              {errors.username && (
+              {loginForm.formState.errors.username && (
                 <p className="mt-1 text-sm text-red-600 flex items-center">
                   <svg className="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  {errors.username.message}
+                  {loginForm.formState.errors.username.message}
                 </p>
               )}
             </div>
@@ -137,12 +115,12 @@ export function Login() {
                   type="password"
                   autoComplete="current-password"
                   className={`w-full px-3 py-2 pl-10 pr-10 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors duration-200 ${
-                    errors.password
+                    loginForm.formState.errors.password
                       ? 'border-red-300 focus:ring-red-500'
                       : 'border-gray-300'
                   }`}
                   placeholder="Ingresa tu contraseña"
-                  {...register("password", {
+                  {...loginForm.register("password", {
                     required: "La contraseña es requerida",
                     minLength: {
                       value: 6,
@@ -160,12 +138,12 @@ export function Login() {
                   </svg>
                 </div>
               </div>
-              {errors.password && (
+              {loginForm.formState.errors.password && (
                 <p className="mt-1 text-sm text-red-600 flex items-center">
                   <svg className="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  {errors.password.message}
+                  {loginForm.formState.errors.password.message}
                 </p>
               )}
             </div>
@@ -174,10 +152,10 @@ export function Login() {
             <div>
               <button
                 type="submit"
-                disabled={isSubmitting || isLoading}
+                disabled={loginForm.formState.isSubmitting || loading}
                 className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
               >
-                {isLoading ? (
+                {loading ? (
                   <div className="flex items-center">
                     <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
