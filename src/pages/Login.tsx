@@ -1,5 +1,4 @@
 
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLogin } from "../hooks/useLogin";
 
@@ -9,29 +8,27 @@ interface LoginFormData {
 }
 
 export function Login() {
-  const [success, setSuccess] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const {
     loginForm,
     loading,
     error,
+    success,
     handleLogin,
   } = useLogin();
 
   const onSubmit = async (data: LoginFormData) => {
-    setSuccess(null);
+   
     try {
       await handleLogin(data);
-      setSuccess("¡Inicio de sesión exitoso! Redirigiendo...");
+      console.log("Login successful", data);
 
-      // Pequeño delay para mostrar el mensaje de éxito
       setTimeout(() => {
         navigate("/dashboard");
       }, 1000);
     } catch (err) {
-      // Error is handled by the hook
-      loginForm.reset({ password: "" }); // Limpiar solo la contraseña en caso de error
+      loginForm.reset({ password: "" });
     }
   };
 
