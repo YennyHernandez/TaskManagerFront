@@ -241,22 +241,13 @@ export function TasksPage() {
         <div className="bg-white shadow-sm rounded-lg p-6 mb-8">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Gestión de Tareas</h1>
-              <p className="text-gray-600">Bienvenido, {username}</p>
+              <h1 className="text-2xl font-bold text-gray-900">Tu lista de tareas</h1>
             </div>
-            <button
-              onClick={logout}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors duration-200"
-            >
-              Cerrar sesión
-            </button>
           </div>
         </div>
 
         {/* Tasks Section */}
         <div className="bg-white shadow-sm rounded-lg p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-6">Tareas</h2>
-
           {/* Filters and Search */}
           <div className="bg-gray-50 rounded-lg p-4 mb-6">
             <h3 className="text-lg font-medium text-gray-900 mb-4">Filtros y Búsqueda</h3>
@@ -467,13 +458,14 @@ export function TasksPage() {
 
                   <div className="mb-4">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Descripción
+                      Descripción *
                     </label>
                     <textarea
-                      placeholder="Descripción de la tarea (opcional)"
+                      placeholder="Descripción de la tarea"
                       rows={3}
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       {...taskForm.register("description", {
+                          required: "La descripción es requerida",
                         maxLength: {
                           value: 500,
                           message: "La descripción no puede exceder 500 caracteres"
